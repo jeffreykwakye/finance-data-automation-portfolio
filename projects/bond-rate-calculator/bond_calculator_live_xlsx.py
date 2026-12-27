@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.worksheet.datavalidation import DataValidation
 
 
 def build_live_workbook(out_path: str) -> None:
@@ -82,12 +83,25 @@ def build_live_workbook(out_path: str) -> None:
     sched_start = 28
     max_periods = 120
 
+    # Data validation: whole years only, freq in {1, 2, 4}, total periods <= 120
+    dv_freq = DataValidation(type="list", formula1='"1,2,4"', allow_blank=False)
+    dv_freq.error = "Payments/Year must be 1 (annual), 2 (semi-annual), or 4 (quarterly)."
+    dv_freq.errorTitle = "Invalid Frequency"
+    ws.add_data_validation(dv_freq)
+    dv_freq.add("B7")
+
+    dv_years = DataValidation(type="custom", formula1="=AND(B6=INT(B6),B6>=1,B6*B7<=120)", allow_blank=False)
+    dv_years.error = "Use whole years only, with Maturity * Payments/Year <= 120 periods."
+    dv_years.errorTitle = "Invalid Maturity"
+    ws.add_data_validation(dv_years)
+    dv_years.add("B6")
+
     # Live summary outputs referencing the cash-flow schedule
     outputs = [
-        (3, "Bond Price ($)", f"=SUM(D{sched_start}:D{sched_start + max_periods - 1})", "$#,##0.00"),
-        (4, "Macaulay Duration (yrs)", f"=IF(E3=0,0,SUM(E{sched_start}:E{sched_start + max_periods - 1})/E3)", "0.0000"),
-        (5, "Modified Duration (yrs)", "=IF(B7=0,0,E4/(1+B5/B7))", "0.0000"),
-        (6, "Convexity", f"=IF(E3=0,0,SUM(F{sched_start}:F{sched_start + max_periods - 1})/(E3*(1+B5/B7)^2))", "0.00"),
+        (3, "Bond Price ($)", f"=IF(OR(B6<>INT(B6),E7>120),\"ERR: whole yrs & <=120 pds\",SUM(D{sched_start}:D{sched_start + max_periods - 1}))", "$#,##0.00"),
+        (4, "Macaulay Duration (yrs)", f"=IF(OR(NOT(ISNUMBER(E3)),E3=0),\"ERR\",SUM(E{sched_start}:E{sched_start + max_periods - 1})/E3)", "0.0000"),
+        (5, "Modified Duration (yrs)", "=IF(OR(NOT(ISNUMBER(E4)),B7=0),\"ERR\",E4/(1+B5/B7))", "0.0000"),
+        (6, "Convexity", f"=IF(OR(NOT(ISNUMBER(E3)),E3=0),\"ERR\",SUM(F{sched_start}:F{sched_start + max_periods - 1})/(E3*(1+B5/B7)^2))", "0.00"),
         (7, "Total Periods (n)", "=B6*B7", "0"),
     ]
     for r, label, formula, fmt in outputs:
@@ -97,6 +111,17 @@ def build_live_workbook(out_path: str) -> None:
         c.number_format = fmt
         c.font = Font(bold=True)
         c.border = border
+
+    # Audit Check Cell: compares schedule sum vs native Excel PV()
+    ws.cell(row=8, column=4, value="PV() Cross-Check").font = Font(bold=True)
+    chk = ws.cell(
+        row=8,
+        column=5,
+        value="=IF(OR(B6<>INT(B6),E7>120),\"ERR: invalid term\",IF(ABS(E3-(-PV(B5/B7,E7,B3*B4/B7,B3)))<0.02,\"OK — matches PV()\",\"ERR: mismatch vs PV()\"))",
+    )
+    chk.fill = PatternFill("solid", fgColor="DCFCE7")
+    chk.font = Font(bold=True, color="065F46")
+    chk.border = border
 
     # Shock comparison table (rows 10–19)
     sh_hdr = 10
@@ -149,9 +174,17 @@ def build_live_workbook(out_path: str) -> None:
         ws.cell(row=r, column=5, value=f"=IF(A{r}<=$E$7,B{r}*D{r},0)").number_format = "$#,##0.00"
         ws.cell(row=r, column=6, value=f"=IF(A{r}<=$E$7,(A{r}*(A{r}+1)/($B$7^2))*D{r},0)").number_format = "0.00"
 
-    widths = [24, 15, 16, 22, 19, 20, 16]
+    widths = [24, 15, 16, 22, 24, 20, 16]
     for col, w in enumerate(widths, start=1):
         ws.column_dimensions[chr(64 + col)].width = w
+
+    # Clean print area & hide unused schedule rows (beyond default 20 periods)
+    ws.print_area = "A1:G23"
+    ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 1
+    for p in range(21, max_periods + 1):
+        ws.row_dimensions[sched_start + p - 1].hidden = True
 
     # --- TAB 3: Formula Sheet ---
     wf = wb.create_sheet("Formula Sheet")

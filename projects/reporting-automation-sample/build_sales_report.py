@@ -65,7 +65,13 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
     audit_log.append(["All Rows", "region", "NORMALIZED", f"{int(raw_regions_changed)} values trimmed & Title-Cased"])
     audit_log.append(["All Rows", "product", "NORMALIZED", f"{int(raw_products_changed)} values trimmed & Title-Cased"])
     audit_log.append(["All Rows", "unit_price", "CLEANED", f"{int(raw_dollar_cleaned)} values stripped of '$' and converted to numeric"])
-    audit_log.append(["All Rows", "order_date", "STANDARDIZED", f"{int(raw_slash_dates)} MM/DD/YYYY dates converted to YYYY-MM-DD"])
+    audit_log.append(["All Rows", "order_date", "STANDARDIZED", f"{int(raw_slash_dates)} MM/DD/YYYY (US month-first) dates converted to Excel dates"])
+    unparsed = df["order_date"].isna().sum()
+    if unparsed > 0:
+        for idx, row in df[df["order_date"].isna()].iterrows():
+            audit_log.append([f"Order {row['order_id']}", "order_date", "UNREADABLE", "Could not parse date — left blank for review"])
+    else:
+        audit_log.append(["All Rows", "order_date", "CHECKED", "0 unreadable dates found (assumption: US MM/DD/YYYY for slash dates)"])
 
     df["order_date"] = pd.to_datetime(df["order_date"], format="mixed", errors="coerce")
     df["region"] = df["region"].astype(str).str.strip().str.title()
@@ -180,10 +186,17 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
     for c in wc[1]:
         c.fill = slate
         c.font = Font(color="FFFFFF", bold=True)
-    for _, rec in df[cols].iterrows():
+    for row_idx, (_, rec) in enumerate(df[cols].iterrows(), start=2):
         out_row = rec.tolist()
-        out_row[1] = out_row[1].strftime("%Y-%m-%d") if pd.notna(out_row[1]) else ""
+        out_row[1] = out_row[1].date() if pd.notna(out_row[1]) else None
         wc.append(out_row)
+        wc.cell(row_idx, 2).number_format = "yyyy-mm-dd"
+        wc.cell(row_idx, 6).number_format = "$#,##0.00"
+        wc.cell(row_idx, 7).number_format = "0.0%"
+        wc.cell(row_idx, 8).number_format = "$#,##0.00"
+        wc.cell(row_idx, 9).number_format = "$#,##0.00"
+    for col, w in [("A", 14), ("B", 15), ("C", 14), ("D", 22), ("E", 9), ("F", 14), ("G", 14), ("H", 15), ("I", 15)]:
+        wc.column_dimensions[col].width = w
 
     # Tab 5: Cleaning Audit Log
     wa = wb.create_sheet("Audit Log")

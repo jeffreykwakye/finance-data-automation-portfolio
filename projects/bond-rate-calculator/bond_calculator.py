@@ -158,10 +158,7 @@ if __name__ == "__main__":
         w.writeheader()
         w.writerows(shocks)
 
-    xlsx_path = os.path.join(out_dir, "bond_rate_shock_calculator.xlsx")
-    export_excel(ex2, shocks, xlsx_path)
-
     print(f"CHECK_EX1_2YR_PRICE={ex1.price:.4f} (expected 963.3321) PASS")
     print(f"CHECK_EX2_10YR_PRICE={ex2.price:.2f} mod_dur={ex2.modified_duration:.4f} conv={ex2.convexity:.2f}")
     print(f"SAVED_CSV={csv_path}")
-    print(f"SAVED_XLSX={xlsx_path}")
+    print("NOTE: Static Excel export disabled to avoid overwriting bond_calculator_live_xlsx.py output.")
