@@ -1,0 +1,185 @@
+Order_ID,Order Date,Region,Product ,Qty,Unit Price,Discount_Pct
+ORD-1000,12/11/2026,north ,widget pro,2,$45.00,0.05
+ORD-1001,2026-08-05,East,Analytics Add-on,12,45.0,0.0
+ORD-1002,2026-07-09,north ,Core License,1,45.0,0.0
+ORD-1003,2026-12-02,north ,Analytics Add-on,1,$120.00,0.1
+ORD-1004,11/28/2026,east,Analytics Add-on,5,45.0,0.0
+ORD-1005,2026-09-26,SOUTH,Widget Pro,5,120.0,0.0
+ORD-1006,2026-07-24,SOUTH,Core License,7,$45.00,0.05
+ORD-1007,2026-09-06,East,Widget Pro,13,45.0,0.1
+ORD-1008,10/05/2026,East,widget pro,2,240.0,0.05
+ORD-1009,2026-07-18,North,widget pro,1,$120.00,0.05
+ORD-1010,2026-07-26,east,Sensor Kit,7,240.0,0.1
+ORD-1011,2026-08-11,east,Sensor Kit,6,240.0,0.0
+ORD-1012,12/27/2026,East,widget pro,15,$45.00,0.0
+ORD-1013,2026-08-11,east,Core License,8,499.0,0.05
+ORD-1014,2026-08-26,north ,Widget Pro,11,240.0,0.0
+ORD-1015,2026-09-19,north ,Core License,7,$240.00,0.0
+ORD-1016,09/19/2026,east,Analytics Add-on,4,499.0,0.1
+ORD-1017,2026-08-06,east,Core License,5,120.0,0.0
+ORD-1018,2026-11-15,SOUTH,widget pro,5,$499.00,0.1
+ORD-1019,2026-08-05,North,Widget Pro,9,499.0,0.0
+ORD-1020,08/09/2026,East,Widget Pro,11,120.0,0.1
+ORD-1021,2026-10-07,East,Widget Pro,7,$499.00,0.05
+ORD-1022,2026-12-22,east,Sensor Kit,12,45.0,0.05
+ORD-1023,2026-07-29,West,Widget Pro,5,499.0,0.0
+ORD-1024,09/06/2026,east,Sensor Kit,9,$120.00,0.0
+ORD-1025,2026-12-11,SOUTH,widget pro,9,120.0,0.0
+ORD-1026,2026-11-16,West,Widget Pro,13,45.0,0.05
+ORD-1027,2026-07-29,north ,Widget Pro,15,$240.00,0.05
+ORD-1028,08/31/2026,east,Analytics Add-on,15,45.0,0.0
+ORD-1029,2026-07-18,east,Analytics Add-on,13,120.0,0.0
+ORD-1030,2026-11-18,north ,Core License,3,$240.00,0.1
+ORD-1031,2026-12-24,east,Sensor Kit,4,240.0,0.1
+ORD-1032,10/21/2026,north ,widget pro,15,499.0,0.0
+ORD-1033,2026-07-17,East,widget pro,6,$45.00,0.0
+ORD-1034,2026-07-02,North,Widget Pro,2,45.0,0.0
+ORD-1035,2026-09-23,east,Analytics Add-on,2,120.0,0.05
+ORD-1036,08/24/2026,north ,Analytics Add-on,9,$120.00,0.1
+ORD-1037,2026-10-13,east,Analytics Add-on,4,45.0,0.0
+ORD-1038,2026-09-29,east,Widget Pro,7,499.0,0.1
+ORD-1039,2026-12-20,West,Sensor Kit,11,$45.00,0.0
+ORD-1040,07/28/2026,East,Analytics Add-on,4,120.0,0.0
+ORD-1041,2026-08-05,West,widget pro,7,120.0,0.05
+ORD-1042,2026-07-20,east,Core License,8,$45.00,0.0
+ORD-1043,2026-07-04,West,Analytics Add-on,2,120.0,0.0
+ORD-1044,11/01/2026,north ,Analytics Add-on,4,499.0,0.0
+ORD-1045,2026-07-01,SOUTH,Analytics Add-on,7,$240.00,0.1
+ORD-1046,2026-12-26,north ,Sensor Kit,12,499.0,0.0
+ORD-1047,2026-08-25,North,Widget Pro,1,45.0,0.05
+ORD-1048,11/27/2026,East,Widget Pro,8,$120.00,0.0
+ORD-1049,2026-08-17,West,Widget Pro,2,45.0,0.0
+ORD-1050,2026-11-23,West,Core License,4,45.0,0.0
+ORD-1051,2026-11-22,north ,Sensor Kit,9,$240.00,0.05
+ORD-1052,08/31/2026,east,Sensor Kit,5,499.0,0.0
+ORD-1053,2026-10-26,West,Core License,6,45.0,0.0
+ORD-1054,2026-11-22,East,Sensor Kit,2,$45.00,0.0
+ORD-1055,2026-08-03,north ,Sensor Kit,15,240.0,0.0
+ORD-1056,09/11/2026,East,Core License,3,499.0,0.05
+ORD-1057,2026-07-03,north ,Sensor Kit,11,$240.00,0.0
+ORD-1058,2026-07-30,SOUTH,Sensor Kit,15,45.0,0.0
+ORD-1059,2026-12-02,east,Sensor Kit,4,240.0,0.0
+ORD-1060,11/07/2026,North,Analytics Add-on,8,$240.00,0.0
+ORD-1061,2026-09-09,north ,Sensor Kit,1,45.0,0.05
+ORD-1062,2026-08-11,East,Widget Pro,12,499.0,0.1
+ORD-1063,2026-07-29,SOUTH,Core License,2,$120.00,0.0
+ORD-1064,11/19/2026,North,Sensor Kit,3,499.0,0.0
+ORD-1065,2026-10-02,north ,widget pro,15,45.0,0.05
+ORD-1066,2026-12-18,East,widget pro,2,$240.00,0.1
+ORD-1067,2026-08-30,West,Widget Pro,14,120.0,0.0
+ORD-1068,08/15/2026,east,widget pro,12,240.0,0.1
+ORD-1069,2026-09-07,North,Analytics Add-on,3,$45.00,0.1
+ORD-1070,2026-08-26,SOUTH,widget pro,4,499.0,0.05
+ORD-1071,2026-08-27,SOUTH,Sensor Kit,1,120.0,0.1
+ORD-1072,07/18/2026,east,Core License,13,$240.00,0.05
+ORD-1073,2026-10-11,North,Sensor Kit,11,240.0,0.0
+ORD-1074,2026-08-15,North,Core License,10,240.0,0.0
+ORD-1075,2026-10-20,East,Core License,6,$240.00,0.1
+ORD-1076,07/30/2026,North,Analytics Add-on,7,120.0,0.05
+ORD-1077,2026-07-01,West,Widget Pro,9,120.0,0.05
+ORD-1078,2026-12-18,east,Widget Pro,15,$240.00,0.05
+ORD-1079,2026-09-15,SOUTH,Analytics Add-on,9,240.0,0.1
+ORD-1080,12/26/2026,West,Analytics Add-on,5,120.0,0.0
+ORD-1081,2026-12-21,West,Core License,12,$120.00,0.05
+ORD-1082,2026-07-01,West,Core License,5,240.0,0.0
+ORD-1083,2026-12-03,West,Analytics Add-on,11,240.0,0.1
+ORD-1084,12/20/2026,east,Widget Pro,4,$499.00,0.0
+ORD-1085,2026-09-11,north ,Sensor Kit,9,240.0,0.0
+ORD-1086,2026-08-27,North,Widget Pro,13,120.0,0.0
+ORD-1087,2026-09-01,West,Core License,8,$45.00,0.1
+ORD-1088,08/19/2026,West,widget pro,12,499.0,0.1
+ORD-1089,2026-08-07,West,widget pro,11,45.0,0.0
+ORD-1090,2026-08-15,East,widget pro,13,$499.00,0.0
+ORD-1091,2026-08-01,east,Core License,8,120.0,0.1
+ORD-1092,11/21/2026,East,Core License,10,240.0,0.1
+ORD-1093,2026-10-18,east,Analytics Add-on,14,$499.00,0.0
+ORD-1094,2026-10-24,East,Analytics Add-on,5,120.0,0.05
+ORD-1095,2026-12-08,North,Sensor Kit,4,240.0,0.1
+ORD-1096,08/30/2026,East,Widget Pro,5,$240.00,0.05
+ORD-1097,2026-08-05,east,widget pro,3,120.0,0.1
+ORD-1098,2026-08-24,SOUTH,Core License,2,499.0,0.1
+ORD-1099,2026-10-28,West,Analytics Add-on,7,$45.00,0.0
+ORD-1100,11/27/2026,West,Widget Pro,12,45.0,0.1
+ORD-1101,2026-09-29,East,Core License,5,499.0,0.1
+ORD-1102,2026-12-02,north ,Sensor Kit,15,$120.00,0.1
+ORD-1103,2026-10-20,SOUTH,Analytics Add-on,8,45.0,0.1
+ORD-1104,08/12/2026,East,Core License,14,499.0,0.0
+ORD-1105,2026-07-07,North,Analytics Add-on,15,$499.00,0.0
+ORD-1106,2026-08-04,North,Sensor Kit,14,499.0,0.0
+ORD-1107,2026-10-06,SOUTH,Sensor Kit,6,120.0,0.1
+ORD-1108,10/06/2026,North,Analytics Add-on,5,$499.00,0.05
+ORD-1109,2026-07-05,north ,Widget Pro,12,45.0,0.05
+ORD-1110,2026-12-14,north ,Widget Pro,1,45.0,0.0
+ORD-1111,2026-12-07,West,Widget Pro,3,$120.00,0.0
+ORD-1112,11/22/2026,SOUTH,widget pro,4,499.0,0.05
+ORD-1113,2026-12-03,SOUTH,Widget Pro,10,45.0,0.0
+ORD-1114,2026-11-26,West,widget pro,1,$240.00,0.1
+ORD-1115,2026-07-20,east,Sensor Kit,10,120.0,0.0
+ORD-1116,12/23/2026,SOUTH,Core License,10,45.0,0.0
+ORD-1117,2026-10-18,East,Sensor Kit,11,$240.00,0.0
+ORD-1118,2026-07-04,North,Analytics Add-on,14,499.0,0.1
+ORD-1119,2026-10-01,West,widget pro,11,499.0,0.0
+ORD-1120,11/11/2026,West,Analytics Add-on,11,$240.00,0.1
+ORD-1121,2026-11-29,North,Sensor Kit,5,240.0,0.0
+ORD-1122,2026-10-24,SOUTH,Widget Pro,4,499.0,0.1
+ORD-1123,2026-11-04,West,widget pro,14,$240.00,0.0
+ORD-1124,09/29/2026,SOUTH,Core License,13,240.0,0.05
+ORD-1125,2026-12-27,East,widget pro,15,240.0,0.0
+ORD-1126,2026-07-22,East,widget pro,4,$499.00,0.1
+ORD-1127,2026-12-24,North,Widget Pro,8,499.0,0.1
+ORD-1128,09/14/2026,SOUTH,Core License,4,499.0,0.0
+ORD-1129,2026-10-03,east,Core License,8,$240.00,0.1
+ORD-1130,2026-09-23,SOUTH,Sensor Kit,6,499.0,0.05
+ORD-1131,2026-08-29,North,Core License,2,120.0,0.05
+ORD-1132,12/24/2026,east,Analytics Add-on,3,$120.00,0.0
+ORD-1133,2026-09-09,north ,Sensor Kit,12,240.0,0.0
+ORD-1134,2026-08-28,North,Core License,6,120.0,0.05
+ORD-1135,2026-08-02,East,Sensor Kit,5,$45.00,0.0
+ORD-1136,12/26/2026,North,Core License,3,499.0,0.0
+ORD-1137,2026-09-11,SOUTH,widget pro,8,499.0,0.1
+ORD-1138,2026-07-14,North,Analytics Add-on,5,$499.00,0.0
+ORD-1139,2026-11-03,north ,Core License,2,45.0,0.0
+ORD-1140,09/16/2026,East,Analytics Add-on,2,120.0,0.0
+ORD-1141,2026-12-03,West,Analytics Add-on,10,$120.00,0.1
+ORD-1142,2026-09-15,East,Core License,14,499.0,0.05
+ORD-1143,2026-07-16,east,widget pro,10,45.0,0.0
+ORD-1144,09/06/2026,north ,widget pro,11,$45.00,0.0
+ORD-1145,2026-11-19,West,Analytics Add-on,2,120.0,0.0
+ORD-1146,2026-12-24,North,widget pro,10,499.0,0.05
+ORD-1147,2026-09-12,North,widget pro,12,$240.00,0.1
+ORD-1148,09/06/2026,North,Core License,13,120.0,0.1
+ORD-1149,2026-08-27,north ,Widget Pro,11,120.0,0.05
+ORD-1150,2026-07-16,West,Widget Pro,3,$240.00,0.05
+ORD-1151,2026-10-28,SOUTH,Core License,12,240.0,0.1
+ORD-1152,11/16/2026,East,Widget Pro,8,499.0,0.0
+ORD-1153,2026-10-19,North,Widget Pro,12,$240.00,0.05
+ORD-1154,2026-08-28,East,Widget Pro,11,45.0,0.05
+ORD-1155,2026-08-14,north ,Core License,8,499.0,0.05
+ORD-1156,10/20/2026,West,Sensor Kit,11,$499.00,0.0
+ORD-1157,2026-10-13,north ,Sensor Kit,6,240.0,0.0
+ORD-1158,2026-10-14,east,Analytics Add-on,12,499.0,0.05
+ORD-1159,2026-11-18,SOUTH,Sensor Kit,1,$499.00,0.0
+ORD-1160,09/21/2026,east,Core License,2,499.0,0.0
+ORD-1161,2026-10-27,East,Sensor Kit,7,45.0,0.0
+ORD-1162,2026-12-07,North,widget pro,13,$499.00,0.1
+ORD-1163,2026-09-07,West,Analytics Add-on,9,120.0,0.05
+ORD-1164,08/01/2026,SOUTH,Core License,1,120.0,0.0
+ORD-1165,2026-07-04,north ,Widget Pro,9,$499.00,0.0
+ORD-1166,2026-10-27,east,Sensor Kit,2,120.0,0.1
+ORD-1167,2026-11-08,West,Analytics Add-on,12,240.0,0.1
+ORD-1168,09/01/2026,north ,Core License,8,$120.00,0.1
+ORD-1169,2026-11-08,SOUTH,Analytics Add-on,12,120.0,0.0
+ORD-1170,2026-09-26,SOUTH,Sensor Kit,15,240.0,0.0
+ORD-1171,2026-11-28,West,Core License,10,$499.00,0.0
+ORD-1172,11/01/2026,West,Sensor Kit,6,240.0,0.1
+ORD-1173,2026-08-18,north ,Analytics Add-on,12,120.0,0.1
+ORD-1174,2026-07-12,West,widget pro,6,$499.00,0.1
+ORD-1175,2026-11-04,North,Analytics Add-on,1,120.0,0.05
+ORD-1176,07/26/2026,east,widget pro,9,499.0,0.0
+ORD-1177,2026-10-13,West,Sensor Kit,14,$120.00,0.0
+ORD-1178,2026-09-25,SOUTH,Core License,10,499.0,0.0
+ORD-1179,2026-10-06,East,Widget Pro,6,499.0,0.0
+ORD-1000,12/11/2026,north ,widget pro,2,$45.00,0.05
+ORD-1001,2026-08-05,East,Analytics Add-on,12,45.0,0.0
+ORD-1002,2026-07-09,north ,Core License,1,45.0,0.0
+ORD-1003,2026-12-02,north ,Analytics Add-on,1,$120.00,0.1
