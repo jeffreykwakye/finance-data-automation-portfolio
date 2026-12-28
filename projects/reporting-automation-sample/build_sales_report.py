@@ -1,17 +1,28 @@
 """
 Automated Financial Reporting Pipeline — PORTFOLIO SAMPLE (MADE-UP DATA)
-Demonstrates messy CSV sales input -> clean, executive-styled multi-tab Excel workbook via Python (pandas + openpyxl).
+Demonstrates messy CSV sales input -> clean, executive-styled 6-tab Excel workbook via Python (pandas + openpyxl).
 ALL DATA IS SYNTHETIC / MADE UP. Not client work.
+
+Date rules (per C-010 & C-014):
+- Strict YYYY-MM-DD dates are parsed as ISO.
+- Slash dates (N1/N2/YYYY) use ONE consistent format per file (month-first vs day-first), inferred from the
+  whole file with evidence recorded in the Audit Log. Raises ValueError if the file cannot prove which order applies.
+- Any date that is blank, unparseable ("not a date"), or violates the file's chosen slash order (e.g. 13/04/2026
+  in a month-first file) is logged in the Audit Log and bucketed under "Undated" so NO sales ever drop from totals.
 """
 from __future__ import annotations
 
+import datetime
 import os
 import random
-import datetime
+import re
 import pandas as pd
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
+ISO_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+SLASH_RE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
 
 
 def generate_messy_csv(path: str) -> None:
@@ -37,13 +48,66 @@ def generate_messy_csv(path: str) -> None:
                 "Discount_Pct": discount,
             }
         )
-    # Inject 4 duplicate rows and 3 blank rows to mimic messy real exports
+    # Inject 4 duplicate rows to mimic messy real exports
     rows.extend(rows[:4])
     pd.DataFrame(rows).to_csv(path, index=False)
 
 
+def detect_slash_format(raw_dates: pd.Series) -> tuple[str, str]:
+    """Return ('month_first' | 'day_first', evidence_text). Raise ValueError if ambiguous."""
+    first_gt_12 = 0
+    second_gt_12 = 0
+    for val in raw_dates:
+        s = "" if pd.isna(val) else str(val).strip()
+        m = SLASH_RE.match(s)
+        if not m:
+            continue
+        a, b = int(m.group(1)), int(m.group(2))
+        if a > 12 and 1 <= b <= 12:
+            first_gt_12 += 1
+        elif b > 12 and 1 <= a <= 12:
+            second_gt_12 += 1
+
+    if second_gt_12 > 0 and first_gt_12 == 0:
+        return "month_first", f"month-first (MM/DD/YYYY): {second_gt_12} slash dates have a second number > 12 and 0 have a first number > 12"
+    if first_gt_12 > 0 and second_gt_12 == 0:
+        return "day_first", f"day-first (DD/MM/YYYY): {first_gt_12} slash dates have a first number > 12 and 0 have a second number > 12"
+    if first_gt_12 > 0 and second_gt_12 > 0:
+        # Clear majority wins; minority violations are flagged as unreadable/Undated in Audit Log
+        if second_gt_12 > first_gt_12:
+            return "month_first", f"month-first (MM/DD/YYYY): majority rule ({second_gt_12} second>12 vs {first_gt_12} first>12; violations logged as Undated)"
+        return "day_first", f"day-first (DD/MM/YYYY): majority rule ({first_gt_12} first>12 vs {second_gt_12} second>12; violations logged as Undated)"
+    raise ValueError("Cannot prove whether slash dates are DD/MM/YYYY or MM/DD/YYYY (no value > 12). Confirm format before running.")
+
+
+def parse_single_date(val: object, slash_order: str) -> tuple[datetime.date | None, str | None]:
+    """Parse one date strictly according to ISO or the file's single slash_order."""
+    if pd.isna(val) or str(val).strip() == "":
+        return None, "Blank date"
+    s = str(val).strip()
+    m_iso = ISO_RE.match(s)
+    if m_iso:
+        try:
+            return datetime.date(int(m_iso.group(1)), int(m_iso.group(2)), int(m_iso.group(3))), None
+        except ValueError:
+            return None, f"Invalid calendar ISO date '{s}'"
+
+    m_sl = SLASH_RE.match(s)
+    if m_sl:
+        a, b, yr = int(m_sl.group(1)), int(m_sl.group(2)), int(m_sl.group(3))
+        month, day = (a, b) if slash_order == "month_first" else (b, a)
+        if not (1 <= month <= 12):
+            return None, f"Violates file {slash_order} rule: '{s}'"
+        try:
+            return datetime.date(yr, month, day), None
+        except ValueError:
+            return None, f"Invalid calendar date '{s}' ({slash_order})"
+
+    return None, f"Unrecognized date text '{s}'"
+
+
 def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
-    raw = pd.read_csv(csv_path)
+    raw = pd.read_csv(csv_path, dtype={"Order Date": str})
     raw.columns = [c.strip().lower().replace(" ", "_") for c in raw.columns]
 
     raw_count = len(raw)
@@ -56,32 +120,52 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
     df = raw[~duped_mask].copy()
     dupes_removed = raw_count - len(df)
 
-    # Log normalization fixes (sample-level transparency for client trust)
-    raw_regions_changed = (df["region"].astype(str) != df["region"].astype(str).str.strip().str.title()).sum()
-    raw_products_changed = (df["product"].astype(str) != df["product"].astype(str).str.strip().str.title()).sum()
-    raw_dollar_cleaned = df["unit_price"].astype(str).str.contains(r"\$", regex=True).sum()
-    raw_slash_dates = df["order_date"].astype(str).str.contains("/", regex=False).sum()
+    # Detect ONE slash date format for the entire file
+    slash_order, slash_evidence = detect_slash_format(df["order_date"])
+    audit_log.append(["All Rows", "order_date", "FORMAT_RULE", slash_evidence])
 
-    audit_log.append(["All Rows", "region", "NORMALIZED", f"{int(raw_regions_changed)} values trimmed & Title-Cased"])
-    audit_log.append(["All Rows", "product", "NORMALIZED", f"{int(raw_products_changed)} values trimmed & Title-Cased"])
-    audit_log.append(["All Rows", "unit_price", "CLEANED", f"{int(raw_dollar_cleaned)} values stripped of '$' and converted to numeric"])
-    audit_log.append(["All Rows", "order_date", "STANDARDIZED", f"{int(raw_slash_dates)} MM/DD/YYYY (US month-first) dates converted to Excel dates"])
-    unparsed = df["order_date"].isna().sum()
-    if unparsed > 0:
-        for idx, row in df[df["order_date"].isna()].iterrows():
-            audit_log.append([f"Order {row['order_id']}", "order_date", "UNREADABLE", "Could not parse date — left blank for review"])
-    else:
-        audit_log.append(["All Rows", "order_date", "CHECKED", "0 unreadable dates found (assumption: US MM/DD/YYYY for slash dates)"])
+    # Parse every date strictly; log every bad/violating/blank date and keep row in totals under "Undated"
+    parsed_dates: list[datetime.date | None] = []
+    months: list[str] = []
+    undated_count = 0
+    for idx, row in df.iterrows():
+        dt, err = parse_single_date(row["order_date"], slash_order)
+        parsed_dates.append(dt)
+        if dt is None:
+            undated_count += 1
+            months.append("Undated")
+            audit_log.append([f"Order {row['order_id']}", "order_date", "UNDATED", f"{err} — kept in totals as 'Undated'"])
+        else:
+            months.append(dt.strftime("%Y-%m"))
 
-    df["order_date"] = pd.to_datetime(df["order_date"], format="mixed", errors="coerce")
+    df["order_date_clean"] = parsed_dates
+    df["month"] = months
+
+    raw_regions_changed = int((df["region"].astype(str) != df["region"].astype(str).str.strip().str.title()).sum())
+    raw_products_changed = int((df["product"].astype(str) != df["product"].astype(str).str.strip().str.title()).sum())
+    raw_dollar_cleaned = int(df["unit_price"].astype(str).str.contains(r"\$", regex=True).sum())
+
+    audit_log.append(["All Rows", "region", "NORMALIZED", f"{raw_regions_changed} values trimmed & Title-Cased"])
+    audit_log.append(["All Rows", "product", "NORMALIZED", f"{raw_products_changed} values trimmed & Title-Cased"])
+    audit_log.append(["All Rows", "unit_price", "CLEANED", f"{raw_dollar_cleaned} values stripped of '$' and converted to numeric"])
+
     df["region"] = df["region"].astype(str).str.strip().str.title()
     df["product"] = df["product"].astype(str).str.strip().str.title()
     df["unit_price"] = df["unit_price"].astype(str).str.replace("$", "", regex=False).str.replace(",", "", regex=False).astype(float)
+    df["qty"] = pd.to_numeric(df["qty"], errors="coerce").fillna(0.0)
+    df["discount_pct"] = pd.to_numeric(df["discount_pct"], errors="coerce").fillna(0.0)
     df["gross_sales"] = df["qty"] * df["unit_price"]
-    df["net_sales"] = df["gross_sales"] * (1.0 - df["discount_pct"].fillna(0.0))
-    df["month"] = df["order_date"].dt.to_period("M").astype(str)
+    df["net_sales"] = df["gross_sales"] * (1.0 - df["discount_pct"])
 
-    by_month = df.groupby("month", as_index=False)["net_sales"].sum().sort_values("month")
+    # Source deduplicated totals (for Reconciliation cross-check)
+    src_gross = round(float(df["gross_sales"].sum()), 2)
+    src_net = round(float(df["net_sales"].sum()), 2)
+
+    # Sort months chronologically, placing "Undated" last if present
+    by_month = df.groupby("month", as_index=False)["net_sales"].sum()
+    by_month["_sort"] = by_month["month"].apply(lambda m: "9999-99" if m == "Undated" else m)
+    by_month = by_month.sort_values("_sort").drop(columns=["_sort"])
+
     by_region = df.groupby("region", as_index=False)[["gross_sales", "net_sales"]].sum().sort_values("net_sales", ascending=False)
     by_product = df.groupby("product", as_index=False)[["qty", "net_sales"]].sum().sort_values("net_sales", ascending=False)
 
@@ -90,6 +174,7 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
     slate = PatternFill("solid", fgColor="1E293B")
     emerald = PatternFill("solid", fgColor="064E3B")
     soft = PatternFill("solid", fgColor="F1F5F9")
+    ok_fill = PatternFill("solid", fgColor="DCFCE7")
     thin = Side(style="thin", color="CBD5E1")
     border = Border(left=thin, right=thin, top=thin, bottom=thin)
 
@@ -107,9 +192,10 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
         ("Raw Rows Ingested", raw_count, "#,##0"),
         ("Duplicate Rows Removed", dupes_removed, "#,##0"),
         ("Clean Orders Analyzed", len(df), "#,##0"),
-        ("Gross Sales ($)", float(df["gross_sales"].sum()), "$#,##0.00"),
-        ("Net Sales After Discounts ($)", float(df["net_sales"].sum()), "$#,##0.00"),
-        ("Average Order Value ($)", float(df["net_sales"].mean()), "$#,##0.00"),
+        ("Undated Orders (Kept in Totals)", undated_count, "#,##0"),
+        ("Gross Sales ($)", src_gross, "$#,##0.00"),
+        ("Net Sales After Discounts ($)", src_net, "$#,##0.00"),
+        ("Average Order Value ($)", round(float(df["net_sales"].mean()), 2), "$#,##0.00"),
     ]
     ws["A3"] = "KEY METRIC"
     ws["B3"] = "VALUE"
@@ -147,9 +233,9 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
     chart.legend = None
     chart.width = 16
     chart.height = 9
-    ws.add_chart(chart, "A12")
+    ws.add_chart(chart, "A13")
 
-    for col, w in [("A", 30), ("B", 18), ("C", 4), ("D", 14), ("E", 18)]:
+    for col, w in [("A", 32), ("B", 18), ("C", 4), ("D", 14), ("E", 18)]:
         ws.column_dimensions[col].width = w
 
     # Tab 2: By Region
@@ -179,26 +265,67 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
     for col, w in [("A", 22), ("B", 14), ("C", 18)]:
         wp.column_dimensions[col].width = w
 
-    # Tab 4: Clean Data
+    # Tab 4: Clean Orders
     wc = wb.create_sheet("Clean Orders")
-    cols = ["order_id", "order_date", "region", "product", "qty", "unit_price", "discount_pct", "gross_sales", "net_sales"]
-    wc.append([c.replace("_", " ").title() for c in cols])
+    cols = ["order_id", "order_date_clean", "month", "region", "product", "qty", "unit_price", "discount_pct", "gross_sales", "net_sales"]
+    headers_clean = ["Order ID", "Order Date", "Month", "Region", "Product", "Qty", "Unit Price", "Discount Pct", "Gross Sales", "Net Sales"]
+    wc.append(headers_clean)
     for c in wc[1]:
         c.fill = slate
         c.font = Font(color="FFFFFF", bold=True)
     for row_idx, (_, rec) in enumerate(df[cols].iterrows(), start=2):
-        out_row = rec.tolist()
-        out_row[1] = out_row[1].date() if pd.notna(out_row[1]) else None
-        wc.append(out_row)
+        wc.append(rec.tolist())
         wc.cell(row_idx, 2).number_format = "yyyy-mm-dd"
-        wc.cell(row_idx, 6).number_format = "$#,##0.00"
-        wc.cell(row_idx, 7).number_format = "0.0%"
-        wc.cell(row_idx, 8).number_format = "$#,##0.00"
+        wc.cell(row_idx, 7).number_format = "$#,##0.00"
+        wc.cell(row_idx, 8).number_format = "0.0%"
         wc.cell(row_idx, 9).number_format = "$#,##0.00"
-    for col, w in [("A", 14), ("B", 15), ("C", 14), ("D", 22), ("E", 9), ("F", 14), ("G", 14), ("H", 15), ("I", 15)]:
+        wc.cell(row_idx, 10).number_format = "$#,##0.00"
+    for col, w in [("A", 14), ("B", 14), ("C", 11), ("D", 14), ("E", 22), ("F", 8), ("G", 14), ("H", 14), ("I", 15), ("J", 15)]:
         wc.column_dimensions[col].width = w
 
-    # Tab 5: Cleaning Audit Log
+    # Tab 5: Reconciliation Check Sheet (LIVE EXCEL FORMULAS!)
+    wk = wb.create_sheet("Reconciliation")
+    wk.merge_cells("A1:D1")
+    wk["A1"] = "RECONCILIATION CHECK SHEET (Source vs. Output Tabs)"
+    wk["A1"].fill = navy
+    wk["A1"].font = Font(color="FFFFFF", bold=True, size=13)
+    wk.row_dimensions[1].height = 28
+
+    wk.append(["Check Item", "Source Value", "Output Value", "Difference (Must = 0)"])
+    for c in wk[2]:
+        c.fill = emerald
+        c.font = Font(color="FFFFFF", bold=True)
+        c.border = border
+
+    m_end = 3 + len(by_month)
+    r_end = 1 + len(by_region)
+    p_end = 1 + len(by_product)
+    c_end = 1 + len(df)
+
+    checks = [
+        ("Row Count (Raw - Dupes = Clean Orders)", raw_count - dupes_removed, f"=COUNTA('Clean Orders'!A2:A{c_end})", "#,##0"),
+        ("Gross Sales: Source vs. Clean Orders", src_gross, f"=SUM('Clean Orders'!I2:I{c_end})", "$#,##0.00"),
+        ("Net Sales: Source vs. Clean Orders", src_net, f"=SUM('Clean Orders'!J2:J{c_end})", "$#,##0.00"),
+        ("Net Sales: Source vs. By Month (incl. Undated)", src_net, f"=SUM('Executive Summary'!E4:E{m_end})", "$#,##0.00"),
+        ("Net Sales: Source vs. By Region", src_net, f"=SUM('By Region'!C2:C{r_end})", "$#,##0.00"),
+        ("Net Sales: Source vs. By Product", src_net, f"=SUM('By Product'!C2:C{p_end})", "$#,##0.00"),
+    ]
+    for i, (label, src_val, out_formula, fmt) in enumerate(checks, start=3):
+        c1 = wk.cell(i, 1, value=label)
+        c2 = wk.cell(i, 2, value=src_val)
+        c3 = wk.cell(i, 3, value=out_formula)
+        c4 = wk.cell(i, 4, value=f"=ROUND(B{i}-C{i},2)")
+        c1.font = Font(bold=True)
+        c2.number_format = c3.number_format = c4.number_format = fmt
+        c4.fill = ok_fill
+        for cc in (c1, c2, c3, c4):
+            cc.border = border
+    wk.column_dimensions["A"].width = 46
+    wk.column_dimensions["B"].width = 18
+    wk.column_dimensions["C"].width = 18
+    wk.column_dimensions["D"].width = 22
+
+    # Tab 6: Audit Log
     wa = wb.create_sheet("Audit Log")
     wa.append(["Location", "Record / Field", "Action", "Reason"])
     for c in wa[1]:
@@ -206,7 +333,7 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
         c.font = Font(color="FFFFFF", bold=True)
     for entry in audit_log:
         wa.append(entry)
-    for col, w in [("A", 14), ("B", 18), ("C", 16), ("D", 54)]:
+    for col, w in [("A", 14), ("B", 18), ("C", 16), ("D", 72)]:
         wa.column_dimensions[col].width = w
 
     wb.save(xlsx_path)
@@ -214,8 +341,13 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
         "raw_rows": raw_count,
         "dupes_removed": dupes_removed,
         "clean_orders": len(df),
-        "gross_sales": round(float(df["gross_sales"].sum()), 2),
-        "net_sales": round(float(df["net_sales"].sum()), 2),
+        "undated_count": undated_count,
+        "slash_order": slash_order,
+        "gross_sales": src_gross,
+        "net_sales": src_net,
+        "sum_by_month": round(float(by_month["net_sales"].sum()), 2),
+        "sum_by_region": round(float(by_region["net_sales"].sum()), 2),
+        "sum_by_product": round(float(by_product["net_sales"].sum()), 2),
     }
 
 
