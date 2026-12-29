@@ -17,6 +17,7 @@ Rules verified (per C-010, C-014, C-024):
 from __future__ import annotations
 
 import datetime
+import math
 import os
 import random
 import re
@@ -122,7 +123,8 @@ def parse_numeric(val: object, strip_currency: bool = False) -> float | None:
     if strip_currency:
         s = s.replace("$", "").replace(",", "")
     try:
-        return float(s)
+        num = float(s)
+        return num if math.isfinite(num) else None
     except ValueError:
         return None
 
@@ -146,6 +148,7 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
     # Flag non-blank Order_IDs that appear multiple times with differing row content
     non_blank_ids = df["order_id"].str.strip()
     conflict_mask = (non_blank_ids != "") & non_blank_ids.duplicated(keep=False)
+    conflict_id_rows = int(conflict_mask.sum())
     for idx, row in df[conflict_mask].iterrows():
         audit_log.append([f"Order {row['order_id']}", "order_id", "CONFLICT_ID", "Duplicate non-blank Order_ID with differing row values — kept for review"])
 
@@ -369,7 +372,7 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
     c_end = 1 + len(df)
 
     checks = [
-        ("Row Count (Raw - Exact Dupes = Clean Orders)", raw_count - dupes_removed, f"=COUNTA('Clean Orders'!A2:A{c_end})", "#,##0"),
+        ("Row Count (Raw - Exact Dupes = Clean Orders)", raw_count - dupes_removed, f"=COUNT('Clean Orders'!J2:J{c_end})", "#,##0"),
         ("Gross Sales: Source vs. Clean Orders", src_gross, f"=SUM('Clean Orders'!I2:I{c_end})", "$#,##0.00"),
         ("Net Sales: Source vs. Clean Orders", src_net, f"=SUM('Clean Orders'!J2:J{c_end})", "$#,##0.00"),
         ("Net Sales: Source vs. By Month (incl. Undated)", src_net, f"=SUM('Executive Summary'!E4:E{m_end})", "$#,##0.00"),
@@ -398,6 +401,17 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
     for col in range(1, 5):
         wk.cell(dq_row, col).border = border
 
+    # Explicit data-quality row: conflicting non-blank Order_IDs with differing values
+    cf_row = 10
+    wk.cell(cf_row, 1, value="Rows sharing an ID with differing values").font = Font(bold=True)
+    wk.cell(cf_row, 2, value=conflict_id_rows).number_format = "#,##0"
+    wk.cell(cf_row, 3, value=0).number_format = "#,##0"
+    cf_status = wk.cell(cf_row, 4, value=f'=IF(B{cf_row}=0,"OK","CHECK AUDIT LOG")')
+    cf_status.fill = ok_fill if conflict_id_rows == 0 else warn_fill
+    cf_status.font = Font(bold=True, color="065F46" if conflict_id_rows == 0 else "92400E")
+    for col in range(1, 5):
+        wk.cell(cf_row, col).border = border
+
     wk.column_dimensions["A"].width = 46
     wk.column_dimensions["B"].width = 18
     wk.column_dimensions["C"].width = 18
@@ -421,6 +435,7 @@ def clean_and_build_report(csv_path: str, xlsx_path: str) -> dict:
         "clean_orders": len(df),
         "undated_count": undated_count,
         "bad_num_rows": bad_num_rows,
+        "conflict_id_rows": conflict_id_rows,
         "slash_order": slash_order,
         "gross_sales": src_gross,
         "net_sales": src_net,
